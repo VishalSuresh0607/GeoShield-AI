@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI Road Hazard Reporter - Report potholes, waterlogging, fallen trees, and broken signals to warn the community and alert authorities.">
+  <title>GeoShield AI - Road Hazard Reporter</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+  <div class="app-container">
+    
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="header-logo">
+        <div class="logo-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h1>GeoShield <span>AI</span></h1>
+      </div>
+      
+      <!-- Stats Overview (Header Widget) -->
+      <div class="stats-overview">
+        <div class="stat-badge" id="stat-total" title="Total reported hazards in this session">
+          <span class="stat-value">12</span>
+          <span class="stat-label">Hazards</span>
+        </div>
+        <div class="stat-badge danger" id="stat-critical" title="Hazards marked as Critical/High severity">
+          <span class="stat-value">3</span>
+          <span class="stat-label">Critical</span>
+        </div>
+        <div class="stat-badge warning" id="stat-moderate" title="Hazards marked as Moderate severity">
+          <span class="stat-value">5</span>
+          <span class="stat-label">Moderate</span>
+        </div>
+        <div class="stat-badge success" id="stat-resolved" title="Hazards marked as Resolved">
+          <span class="stat-value">4</span>
+          <span class="stat-label">Resolved</span>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn-icon" aria-label="Toggle Theme">
+          <i class="fa-solid fa-sun"></i>
+        </button>
+        <button id="btn-quick-tour" class="btn btn-secondary">
+          <i class="fa-solid fa-circle-info"></i> How it Works
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="app-content">
+      
+      <!-- Left Sidebar (Inputs & Controls) -->
+      <aside class="sidebar-panel">
+        
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="report-tab">
+            <i class="fa-solid fa-cloud-arrow-up"></i> File Report
+          </button>
+          <button class="tab-btn" data-tab="list-tab">
+            <i class="fa-solid fa-list-check"></i> Community Feed
+          </button>
+        </div>
+
+        <!-- Tab 1: Report Hazard -->
+        <div id="report-tab" class="tab-content active">
+          
+          <!-- Presets Section -->
+          <div class="sidebar-section">
+            <h3 class="section-title">Select Preset Demo OR Upload Custom File</h3>
+            <div class="presets-grid">
+              <button class="preset-card" data-type="pothole">
+                <div class="preset-thumb" style="background-image: url('assets/pothole.png')"></div>
+                <div class="preset-label">Pothole</div>
+              </button>
+              <button class="preset-card" data-type="fallen_tree">
+                <div class="preset-thumb" style="background-image: url('assets/fallen_tree.png')"></div>
+                <div class="preset-label">Fallen Tree</div>
+              </button>
+              <button class="preset-card" data-type="waterlogging">
+                <div class="preset-thumb" style="background-image: url('assets/waterlogging.png')"></div>
+                <div class="preset-label">Flood/Water</div>
+              </button>
+              <button class="preset-card" data-type="broken_signal">
+                <div class="preset-thumb" style="background-image: url('assets/broken_signal.png')"></div>
+                <div class="preset-label">Broken Signal</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Drag and Drop Zone -->
+          <div class="upload-zone" id="drop-zone">
+            <input type="file" id="file-input" accept="image/*" class="file-hidden">
+            <i class="fa-solid fa-images upload-icon"></i>
+            <p class="upload-text">Drag and drop hazard image here, or <span>browse files</span></p>
+            <span class="upload-subtext">Supports PNG, JPG up to 10MB</span>
+          </div>
+
+          <!-- Scan Screen / AI Loading Phase (Hidden by default) -->
+          <div class="ai-scanner-panel hidden" id="scanner-panel">
+            <div class="scanner-container">
+              <img id="scanned-image-preview" src="" alt="Scanning Preview">
+              <div class="scanner-laser"></div>
+            </div>
+            
+            <div class="scanning-status">
+              <h4 class="scan-status-title"><i class="fa-solid fa-microchip fa-spin"></i> Core AI Processing...</h4>
+              <ul class="scan-steps">
+                <li id="step-upload" class="pending"><i class="fa-regular fa-circle-check"></i> Analyzing visual features...</li>
+                <li id="step-hazard" class="pending"><i class="fa-regular fa-circle-check"></i> Identifying hazard category...</li>
+                <li id="step-severity" class="pending"><i class="fa-regular fa-circle-check"></i> Estimating severity and impact...</li>
+                <li id="step-detour" class="pending"><i class="fa-regular fa-circle-check"></i> Computing alternate routes...</li>
+                <li id="step-authority" class="pending"><i class="fa-regular fa-circle-check"></i> Generating report template...</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- AI Report Result Screen (Hidden by default) -->
+          <div class="ai-result-panel hidden" id="result-panel">
+            <div class="panel-header">
+              <h3 class="panel-title"><i class="fa-solid fa-square-poll-vertical"></i> AI Analysis Result</h3>
+              <button id="btn-cancel-report" class="btn-text-only" title="Cancel this report"><i class="fa-solid fa-xmark"></i> Cancel</button>
+            </div>
+
+            <div class="result-details">
+              <!-- Grid details -->
+              <div class="detail-row">
+                <div class="detail-label">Identified Hazard:</div>
+                <div class="detail-value text-glow font-bold" id="res-hazard-type">Pothole</div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Estimated Severity:</div>
+                <div class="detail-value" id="res-severity-wrapper">
+                  <span class="badge" id="res-severity-badge">Critical</span>
+                </div>
+              </div>
+              <div class="detail-row">
+                <div class="detail-label">Location Pin:</div>
+                <div class="detail-value text-small italic" id="res-coordinates">Waiting for map pin...</div>
+              </div>
+            </div>
+
+            <!-- Review Forms (User can edit AI prediction) -->
+            <div class="review-form-section">
+              <label for="report-description" class="form-label">Description / Extra Context:</label>
+              <textarea id="report-description" rows="2" class="form-input" placeholder="e.g. Deep pothole causing drivers to swerve into oncoming traffic..."></textarea>
+              
+              <div class="detour-details-card">
+                <div class="detour-card-header">
+                  <i class="fa-solid fa-route text-success"></i> Detour Computed
+                </div>
+                <p id="detour-description-text" class="detour-text">Bypassing Market Street via 8th St & Mission St. Adds +3 mins.</p>
+              </div>
+
+              <!-- Collapsible Authority Draft -->
+              <div class="authority-draft-container">
+                <div class="draft-header" id="draft-header-toggle">
+                  <span><i class="fa-solid fa-file-signature"></i> Authority Report Draft</span>
+                  <i class="fa-solid fa-chevron-down arrow-icon"></i>
+                </div>
+                <div class="draft-body hidden" id="draft-body-content">
+                  <textarea id="authority-report-text" readonly class="form-input text-code" rows="6"></textarea>
+                  <button id="btn-copy-draft" class="btn btn-secondary btn-sm mt-1">
+                    <i class="fa-regular fa-copy"></i> Copy Draft
+                  </button>
+                </div>
+              </div>
+
+              <!-- Submission buttons -->
+              <div class="form-actions">
+                <button id="btn-submit-report" class="btn btn-primary btn-full">
+                  <i class="fa-solid fa-circle-check"></i> Submit to Community & DoT
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Tab 2: Community Feed / List of Hazards -->
+        <div id="list-tab" class="tab-content">
+          <div class="feed-filters">
+            <select id="filter-hazard-type" class="form-input select-sm">
+              <option value="all">All Types</option>
+              <option value="pothole">Potholes</option>
+              <option value="fallen_tree">Fallen Trees</option>
+              <option value="waterlogging">Waterlogging</option>
+              <option value="broken_signal">Broken Signals</option>
+            </select>
+            <select id="filter-severity" class="form-input select-sm">
+              <option value="all">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="moderate">Moderate</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+          
+          <div class="hazard-list-container" id="hazard-list">
+            <!-- Dynamic elements will be appended here -->
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Right Dashboard Panel: Map and Detail view -->
+      <section class="map-panel">
+        
+        <!-- Interactive Leaflet Map Container -->
+        <div id="map-container"></div>
+        
+        <!-- Hovering Map Action Controls -->
+        <div class="map-floating-overlay">
+          <div class="map-action-card">
+            <h4 class="card-title"><i class="fa-solid fa-location-crosshairs text-primary"></i> Report Instructions</h4>
+            <p class="card-desc">Click anywhere on the map to pin a new hazard coordinates or select an existing marker to see details & detours.</p>
+            <div id="map-mode-indicator" class="map-mode-tag pin-mode-inactive">
+              <span class="indicator-dot"></span> <span class="indicator-text">Select Mode</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Hazard Detailed View Modal/Panel (Bottom-drawer style or Floating Card) -->
+        <div class="selected-hazard-detail hidden" id="selected-hazard-panel">
+          <div class="hazard-detail-card">
+            <button id="close-detail-panel" class="btn-icon close-btn" aria-label="Close detail panel">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="detail-grid">
+              <div class="detail-img-container">
+                <img id="detail-img" src="assets/pothole.png" alt="Hazard Location Image">
+              </div>
+              <div class="detail-info">
+                <div class="info-header">
+                  <span class="badge" id="detail-badge">Critical</span>
+                  <h3 id="detail-title">Deep Pothole</h3>
+                </div>
+                <p class="info-meta">Reported on <span id="detail-time" class="font-bold">Today, 2:14 PM</span> by <span class="text-primary font-bold">Community AI Bot</span></p>
+                <p class="info-desc" id="detail-desc">Massive pothole on the center lane of Market Street causing cars to swerve dangerously. Extremely deep and hidden in shade.</p>
+                
+                <div class="detour-box">
+                  <span class="detour-title"><i class="fa-solid fa-route"></i> Detour:</span>
+                  <span id="detail-detour">Turn left at 7th street, merge into Folsom. Adds +3 mins.</span>
+                </div>
+
+                <div class="action-row">
+                  <button id="btn-detail-report-download" class="btn btn-secondary btn-sm">
+                    <i class="fa-solid fa-file-pdf"></i> Download Authority Report
+                  </button>
+                  <button id="btn-detail-resolved" class="btn btn-success btn-sm">
+                    <i class="fa-solid fa-circle-check"></i> Mark Resolved
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Quick Tour Modal -->
+    <div class="modal-overlay hidden" id="tour-modal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2><i class="fa-solid fa-map-location-dot text-primary"></i> GeoShield AI - Quick Tour</h2>
+          <button id="close-tour-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <div class="tour-step">
+            <div class="tour-step-icon"><i class="fa-solid fa-upload"></i></div>
+            <div class="tour-step-text">
+              <h4>1. Upload or select a Preset</h4>
+              <p>Drag & drop a road hazard picture or click one of our custom preset buttons (Pothole, Fallen Tree, Flood, Broken Signal) for a quick live demonstration.</p>
+            </div>
+          </div>
+          <div class="tour-step">
+            <div class="tour-step-icon"><i class="fa-solid fa-robot"></i></div>
+            <div class="tour-step-text">
+              <h4>2. Real-Time AI Analysis</h4>
+              <p>The AI scanning system identifies the type, severity, coordinates, alternate route recommendations, and drafts a formal local authority email/report.</p>
+            </div>
+          </div>
+          <div class="tour-step">
+            <div class="tour-step-icon"><i class="fa-solid fa-map"></i></div>
+            <div class="tour-step-text">
+              <h4>3. Check Map & Detours</h4>
+              <p>Your submitted hazard gets pinned on the map in real-time. View detours and alternative routing paths computed by AI to bypass the blockages.</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-close-tour" class="btn btn-primary">Get Started</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Leaflet Map JS library -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  
+  <!-- Custom JS -->
+  <script src="app.js"></script>
+</body>
+</html>
