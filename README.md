@@ -230,12 +230,11 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 ## 🙌 Author
 
-**Vishal Suresh**  
-Capstone Project — AI Road Hazard Reporter  
-[![GitHub](https://img.shields.io/badge/GitHub-VishalSuresh0607-181717?logo=github)](https://github.com/VishalSuresh0607)
+This project was developed jointly by:
 
----
-
+• Vishal Suresh
+• Bhavika P E
+as part of the Google × Kaggle 5-Day AI Agents Capstone Project.
 <div align="center">
   <i>Built with ❤️ to make roads safer for everyone.</i>
 </div>
