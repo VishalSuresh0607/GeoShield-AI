@@ -171,6 +171,7 @@ body.light-theme ::-webkit-scrollbar-thumb {
   color: var(--color-primary);
   background: linear-gradient(to right, var(--color-primary), var(--color-secondary));
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
